@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Rapor Interaktif SDN 008 Purnama - Demo</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes scaleUp {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+        
+        .animate-scale-up {
+            animation: scaleUp 0.8s ease-out forwards;
+        }
+        
+        .animate-bounce-gentle {
+            animation: bounce 2s ease-in-out infinite;
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        .progress-bar {
+            transition: width 1s ease-out;
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .subject-bar {
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="w-full min-h-full"><!-- Login Screen -->
+  <div id="loginScreen" class="w-full min-h-full flex items-center justify-center p-8">
+   <div class="w-full max-w-lg animate-fade-in"><!-- School Logo -->
+    <div class="text-center mb-10">
+     <div class="w-48 h-48 mx-auto mb-6 animate-bounce-gentle"><img src="https://iili.io/fTiZq74.png" alt="Logo SDN 008 Purnama" class="w-full h-full object-contain drop-shadow-2xl" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\'w-48 h-48 rounded-full flex items-center justify-center text-8xl bg-gradient-to-br from-blue-400 to-purple-500 shadow-2xl\'>🏫</div>';">
+     </div>
+     <h1 id="schoolNameDisplay" class="text-4xl font-black mb-3 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Laporan Hasil Belajar Siswa<br>
+      SDN 008 Purnama</h1>
+     <p id="welcomeMessageDisplay" class="text-xl font-semibold">Selamat Datang di Portal Hasil Belajar Siswa</p>
+    </div><!-- Login Form -->
+    <div class="rounded-3xl shadow-2xl p-10 border-4 border-blue-200">
+     <form id="loginForm" onsubmit="handleLogin(event)"><label for="nisnInput" class="block text-lg font-bold mb-3">NISN (Nomor Induk Siswa Nasional)</label> <input type="text" id="nisnInput" class="w-full px-6 py-4 rounded-xl border-4 border-gray-300 focus:outline-none focus:border-blue-500 mb-6 text-lg font-semibold" placeholder="Masukkan NISN Anda" required> <button type="submit" id="loginButton" class="w-full py-4 rounded-xl font-black text-xl transition-all hover:scale-105 shadow-lg"> MASUK </button>
+     </form>
+     <div id="loadingMessage" class="mt-4 p-4 rounded-xl text-center hidden">
+      <div class="flex items-center justify-center gap-3">
+       <div class="animate-spin text-3xl">
+        ⏳
+       </div><span class="text-lg font-semibold">Memuat data...</span>
+      </div>
+     </div>
+     <div id="errorMessage" class="mt-4 p-4 rounded-xl text-center hidden text-lg font-semibold"></div>
+    </div>
+   </div>
+  </div><!-- Rank Celebration Overlay -->
+  <div id="rankCelebration" class="fixed inset-0 z-50 hidden items-center justify-center" style="background-color: rgba(0, 0, 0, 0.85);">
+   <div id="confettiContainer" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+   <div class="relative z-10 text-center">
+    <div class="text-9xl mb-6 animate-scale-up">
+     🏆
+    </div>
+    <h2 id="celebrationTitle" class="text-6xl font-black mb-4 text-yellow-400 animate-scale-up" style="text-shadow: 0 0 20px rgba(251, 191, 36, 0.8), 0 0 40px rgba(251, 191, 36, 0.6); animation-delay: 0.2s; opacity: 0;">SELAMAT ANANDA!</h2>
+    <p class="text-5xl font-black text-white mb-8 animate-scale-up" style="text-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); animation-delay: 0.4s; opacity: 0;"><span id="celebrationRankText">Peringkat</span> <span id="celebrationRank" class="text-7xl text-yellow-300">-</span></p>
+    <p id="celebrationMotivation" class="text-3xl font-bold text-yellow-200 animate-scale-up" style="animation-delay: 0.6s; opacity: 0;">🌟 Pertahankan Prestasimu! 🌟</p>
+   </div>
+  </div><!-- Dashboard Screen -->
+  <div id="dashboardScreen" class="w-full min-h-full hidden"><!-- Header -->
+   <header class="w-full shadow-xl sticky top-0 z-50 py-5 px-6 border-b-4 border-blue-300">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+     <div class="flex items-center gap-4"><img src="https://iili.io/fTiZq74.png" alt="Logo" class="w-16 h-16 object-contain drop-shadow-lg" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';"> <span class="text-4xl hidden">🏫</span>
+      <div>
+       <h2 id="headerSchoolName" class="text-2xl font-black">SDN 008 Purnama</h2>
+       <p id="headerYear" class="text-base font-semibold">Tahun Pelajaran 2024/2025</p>
+      </div>
+     </div><button onclick="handleLogout()" class="px-8 py-3 rounded-xl font-black text-lg transition-all hover:scale-105 shadow-lg"> Keluar </button>
+    </div>
+   </header><!-- Main Content -->
+   <main class="w-full px-6 py-10">
+    <div class="max-w-7xl mx-auto"><!-- Student Profile Card -->
+     <div id="profileCard" class="rounded-3xl shadow-2xl p-10 mb-10 animate-fade-in border-4 border-purple-200">
+      <div class="flex flex-col md:flex-row gap-8 items-start md:items-center">
+       <div class="flex-shrink-0"><img id="studentPhoto" class="w-40 h-40 rounded-full object-cover shadow-2xl border-8 border-white" src="" alt="Foto Siswa" onerror="this.style.display='none'; document.getElementById('studentPhotoFallback').style.display='flex';" style="display: none;">
+        <div id="studentPhotoFallback" class="w-40 h-40 rounded-full flex items-center justify-center text-7xl shadow-2xl border-8 border-white bg-gradient-to-br from-yellow-300 to-orange-400">
+         👤
+        </div>
+       </div>
+       <div class="flex-grow">
+        <h3 id="studentName" class="text-4xl font-black mb-4 bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">Nama Siswa</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+         <div class="bg-gradient-to-br from-blue-100 to-blue-200 p-4 rounded-2xl shadow-lg">
+          <p class="text-base font-bold text-blue-800">NISN</p>
+          <p id="studentNISN" class="text-2xl font-black text-blue-900">-</p>
+         </div>
+         <div class="bg-gradient-to-br from-green-100 to-green-200 p-4 rounded-2xl shadow-lg">
+          <p class="text-base font-bold text-green-800">Kelas</p>
+          <p id="studentClass" class="text-2xl font-black text-green-900">-</p>
+         </div>
+         <div class="bg-gradient-to-br from-purple-100 to-purple-200 p-4 rounded-2xl shadow-lg">
+          <p class="text-base font-bold text-purple-800">Wali Kelas</p>
+          <p id="teacherNameDisplay" class="text-2xl font-black text-purple-900">Junid, S.Pd</p>
+         </div>
+        </div><!-- Rank Button Below -->
+        <div class="mt-6"><button onclick="showRankCelebration()" class="w-full bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white font-black text-xl py-4 rounded-2xl shadow-xl transition-all hover:scale-105 flex items-center justify-center gap-3"> 🏆 Lihat Peringkat Kelas </button>
+        </div>
+       </div>
+      </div>
+     </div><!-- Summary Statistics -->
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10 animate-fade-in">
+      <div class="rounded-3xl shadow-2xl p-8 text-center card-hover border-4 border-blue-200 bg-gradient-to-br from-blue-50 to-blue-100">
+       <div class="text-6xl mb-4">
+        🎯
+       </div>
+       <p class="text-lg font-bold mb-2">Jumlah Nilai</p>
+       <p id="totalScore" class="text-5xl font-black bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">0</p>
+      </div>
+      <div class="rounded-3xl shadow-2xl p-8 text-center card-hover border-4 border-yellow-200 bg-gradient-to-br from-yellow-50 to-yellow-100">
+       <div class="text-6xl mb-4">
+        ⭐
+       </div>
+       <p class="text-lg font-bold mb-2">Rata-Rata</p>
+       <p id="averageScore" class="text-5xl font-black bg-gradient-to-r from-yellow-600 to-orange-600 bg-clip-text text-transparent">0</p>
+      </div>
+     </div><!-- Academic Performance -->
+     <div class="rounded-3xl shadow-2xl p-10 mb-10 animate-fade-in border-4 border-pink-200">
+      <h3 class="text-3xl font-black mb-8 flex items-center gap-3 bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">🏆 Nilai Akademik</h3><!-- Visual Chart - Horizontal Bar Style -->
+      <div class="mb-10 p-6 rounded-2xl shadow-inner" style="background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%);">
+       <h4 class="text-lg font-black mb-6 text-center text-orange-800">📊 Grafik Nilai</h4>
+       <div id="chartContainer" class="space-y-3"><!-- Chart bars will be inserted here -->
+       </div>
+      </div><!-- Subject Description - Portrait Compact -->
+      <div class="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-4 shadow-lg border-4 border-indigo-200">
+       <h4 class="text-xl font-black mb-3 text-indigo-900">📝 Detail Nilai</h4>
+       <div id="subjectDescriptions" class="space-y-2"><!-- Subject descriptions will be inserted here -->
+       </div>
+      </div>
+     </div><!-- Attendance with Pie Chart -->
+     <div class="rounded-3xl shadow-2xl p-10 mb-10 animate-fade-in border-4 border-green-200">
+      <h3 class="text-3xl font-black mb-8 flex items-center gap-3 bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">📅 Rekap Kehadiran</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-10"><!-- Pie Chart -->
+       <div class="flex items-center justify-center">
+        <canvas id="attendancePieChart" width="300" height="300"></canvas>
+       </div><!-- Attendance Details -->
+       <div class="grid grid-cols-1 gap-6">
+        <div class="text-center p-6 rounded-2xl shadow-lg border-4 border-yellow-300 bg-gradient-to-br from-yellow-50 to-yellow-100">
+         <div class="text-6xl mb-3">
+          🤒
+         </div>
+         <p class="text-lg font-bold mb-1">Sakit</p>
+         <p id="attendanceSick" class="text-5xl font-black text-yellow-700">0</p>
+         <p class="text-base mt-2 font-semibold">Hari</p>
+        </div>
+        <div class="text-center p-6 rounded-2xl shadow-lg border-4 border-blue-300 bg-gradient-to-br from-blue-50 to-blue-100">
+         <div class="text-6xl mb-3">
+          ✋
+         </div>
+         <p class="text-lg font-bold mb-1">Izin</p>
+         <p id="attendancePermit" class="text-5xl font-black text-blue-700">0</p>
+         <p class="text-base mt-2 font-semibold">Hari</p>
+        </div>
+        <div class="text-center p-6 rounded-2xl shadow-lg border-4 border-red-300 bg-gradient-to-br from-red-50 to-red-100">
+         <div class="text-6xl mb-3">
+          ⚠️
+         </div>
+         <p class="text-lg font-bold mb-1">Tanpa Keterangan</p>
+         <p id="attendanceAbsent" class="text-5xl font-black text-red-700">0</p>
+         <p class="text-base mt-2 font-semibold">Hari</p>
+        </div>
+       </div>
+      </div>
+     </div><!-- Activities -->
+     <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10"><!-- Extracurricular -->
+      <div class="rounded-3xl shadow-2xl p-8 animate-fade-in border-4 border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50">
+       <h3 class="text-2xl font-black mb-6 flex items-center gap-3 text-orange-700">🎯 Ekstrakurikuler</h3>
+       <div id="extracurricularContent" class="space-y-4 text-lg">
+        <p>Belum ada data</p>
+       </div>
+      </div><!-- Co-curricular -->
+      <div class="rounded-3xl shadow-2xl p-8 animate-fade-in border-4 border-cyan-200 bg-gradient-to-br from-cyan-50 to-sky-50">
+       <h3 class="text-2xl font-black mb-6 flex items-center gap-3 text-cyan-700">    Kokurikuler</h3>
+       <div id="cocurricularContent" class="space-y-4 text-lg">
+        <p>Belum ada data</p>
+       </div>
+      </div>
+     </div><!-- Teacher Notes -->
+     <div class="rounded-3xl shadow-2xl p-10 mb-10 animate-fade-in border-4 border-rose-200 bg-gradient-to-br from-rose-50 to-pink-50">
+      <h3 class="text-3xl font-black mb-6 flex items-center gap-3 text-rose-700">✍️ Catatan Wali Kelas</h3>
+      <div class="rounded-2xl p-8 shadow-inner bg-white border-2 border-rose-100">
+       <p id="teacherNotes" class="text-xl leading-relaxed italic font-medium">Belum ada catatan</p>
+      </div>
+     </div>
+    </div>
+   </main><!-- Footer -->
+   <footer class="w-full py-8 text-center border-t-4">
+    <p class="text-lg font-bold">© 2025 SDN 008 Purnama - Sistem Laporan Hasil Belajar</p>
+   </footer>
+  </div>
+  <script>
+        // SDK Configuration
+        const defaultConfig = {
+            background_color: "#f0f9ff",
+            card_background: "#ffffff",
+            primary_color: "#3b82f6",
+            text_color: "#1e293b",
+            secondary_color: "#f59e0b",
+            school_name: "SDN 008 Purnama",
+            year_label: "2025/2026",
+            teacher_name: "Junid, S.Pd",
+            welcome_message: "Selamat Datang di Portal Hasil Belajar Siswa",
+            login_button_text: "MASUK",
+            font_family: "Inter",
+            font_size: 18
+        };
+
+        // DATA FROM GOOGLE SHEETS
+        let demoStudentData = [];
+        const SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRNlps7A0k88JOtFF_IwT8GZ_KmZf2MNf12oENDUNqVOyCU2_0jQTmQm-cxCSVwLBotfZUIyXUpwkUg/pub?output=csv';
+
+        // Function to convert Google Drive link to direct viewable format
+        function convertGoogleDriveUrl(url) {
+            if (!url) return '';
+            
+            // Remove any whitespace
+            url = url.trim();
+            
+            // Check if it's a Google Drive link with /file/d/ format
+            const driveMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (driveMatch) {
+                const fileId = driveMatch[1];
+                // Use thumbnail format which is more reliable
+                return `https://drive.google.com/thumbnail?id=${fileId}&sz=w400`;
+            }
+            
+            // Check if it's already in uc format
+            const ucMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (ucMatch) {
+                const fileId = ucMatch[1];
+                return `https://drive.google.com/thumbnail?id=${fileId}&sz=w400`;
+            }
+            
+            // If no match, return original
+            return url;
+        }
+
+        // Function to parse CSV data with proper column mapping
+        function parseCSV(csv) {
+            const lines = csv.split('\n');
+            const data = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                
+                // Split by comma, but handle quoted values
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+                
+                for (let char of lines[i]) {
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+                
+                // Clean up quoted values
+                const cleanValue = (val) => {
+                    if (!val) return '';
+                    return val.replace(/^["']|["']$/g, '').trim();
+                };
+                
+                // Map columns by index (A=0, B=1, C=2, etc.)
+                const row = {
+                    nisn: cleanValue(values[0]) || '',                          // Kolom A
+                    nama: cleanValue(values[1]) || '',                          // Kolom B
+                    kelas: cleanValue(values[2]) || '',                         // Kolom C
+                    peringkat: parseFloat(values[3]) || 0,                      // Kolom D
+                    pendidikan_agama_islam: parseFloat(values[4]) || 0,         // Kolom E
+                    pendidikan_pancasila: parseFloat(values[5]) || 0,           // Kolom F
+                    bahasa_indonesia: parseFloat(values[6]) || 0,               // Kolom G
+                    matematika: parseFloat(values[7]) || 0,                     // Kolom H
+                    ipas: parseFloat(values[8]) || 0,                           // Kolom I
+                    seni_rupa: parseFloat(values[9]) || 0,                      // Kolom J
+                    pjok: parseFloat(values[10]) || 0,                          // Kolom K
+                    budaya_melayu_riau: parseFloat(values[11]) || 0,            // Kolom L
+                    bahasa_inggris: parseFloat(values[12]) || 0,                // Kolom M
+                    jumlah_nilai: parseFloat(values[13]) || 0,                  // Kolom N
+                    rata_rata: parseFloat(values[14]) || 0,                     // Kolom O
+                    kehadiran_sakit: parseFloat(values[15]) || 0,               // Kolom P
+                    kehadiran_izin: parseFloat(values[16]) || 0,                // Kolom Q
+                    kehadiran_tanpa_keterangan: parseFloat(values[17]) || 0,    // Kolom R
+                    ekstrakurikuler: cleanValue(values[18]) || '',              // Kolom S
+                    kokurikuler: cleanValue(values[19]) || '',                  // Kolom T
+                    catatan_wali_kelas: cleanValue(values[20]) || '',           // Kolom U
+                    foto_url: convertGoogleDriveUrl(cleanValue(values[21])),    // Kolom V - Convert Google Drive URL
+                    deskripsi_ekstrakurikuler: cleanValue(values[22]) || '',    // Kolom W
+                    deskripsi_kokurikuler: cleanValue(values[23]) || ''         // Kolom X
+                };
+                
+                data.push(row);
+            }
+            
+            return data;
+        }
+
+        // Load data from spreadsheet on page load
+        async function loadSpreadsheetData() {
+            try {
+                const response = await fetch(SPREADSHEET_URL);
+                const csvText = await response.text();
+                demoStudentData = parseCSV(csvText);
+            } catch (error) {
+                // Fallback to empty array if loading fails
+                demoStudentData = [];
+            }
+        }
+
+        // Load data immediately
+        loadSpreadsheetData();
+
+        // Subject data with unique colors
+        const subjects = [
+            { id: 'pendidikan_agama_islam', name: 'Pendidikan Agama Islam dan Budi Pekerti', shortName: 'PAI', icon: '☪️', color: '#10b981', description: 'Menjalankan ibadah dengan baik' },
+            { id: 'pendidikan_pancasila', name: 'Pendidikan Pancasila', shortName: 'PPKn', icon: '🇮🇩', color: '#ef4444', description: 'Memahami nilai-nilai Pancasila' },
+            { id: 'bahasa_indonesia', name: 'Bahasa Indonesia', shortName: 'B.Indo', icon: '📝', color: '#f59e0b', description: 'Mampu menulis dan membaca dengan lancar' },
+            { id: 'matematika', name: 'Matematika', shortName: 'MTK', icon: '🔢', color: '#3b82f6', description: 'Memahami konsep matematika dengan baik' },
+            { id: 'ipas', name: 'IPAS (Ilmu Pengetahuan Alam dan Sosial)', shortName: 'IPAS', icon: '🔬', color: '#8b5cf6', description: 'Memahami konsep IPA dan IPS' },
+            { id: 'seni_rupa', name: 'Seni Rupa', shortName: 'Seni', icon: '🎨', color: '#ec4899', description: 'Kreatif dalam berkarya seni' },
+            { id: 'pjok', name: 'PJOK (Pendidikan Jasmani Olahraga dan Kesehatan)', shortName: 'PJOK', icon: '⚽', color: '#06b6d4', description: 'Aktif dalam kegiatan olahraga' },
+            { id: 'budaya_melayu_riau', name: 'Budaya Melayu Riau', shortName: 'BMR', icon: '🏛️', color: '#84cc16', description: 'Memahami budaya lokal Riau' },
+            { id: 'bahasa_inggris', name: 'Bahasa Inggris', shortName: 'B.Ing', icon: '🗣️', color: '#14b8a6', description: 'Mampu berkomunikasi dalam bahasa Inggris' }
+        ];
+
+        // Extracurricular image mapping
+        const extracurricularImages = {
+            'tari zapin riau': {
+                imageUrl: 'https://iili.io/fuDOwAJ.jpg',
+                name: 'Tari Zapin Riau'
+            },
+            'kompang melayu': {
+                imageUrl: 'https://iili.io/fuDk0rP.jpg',
+                name: 'Kompang Melayu'
+            },
+            'kerajinan tangan': {
+                imageUrl: 'https://iili.io/fuDvoZv.jpg',
+                name: 'Kerajinan Tangan'
+            }
+        };
+
+        let currentStudentData = null;
+
+        // Initialize SDK
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange: async (config) => {
+                    applyConfig(config);
+                },
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        {
+                            get: () => config.background_color || defaultConfig.background_color,
+                            set: (value) => {
+                                config.background_color = value;
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.card_background || defaultConfig.card_background,
+                            set: (value) => {
+                                config.card_background = value;
+                                window.elementSdk.setConfig({ card_background: value });
+                            }
+                        },
+                        {
+                            get: () => config.text_color || defaultConfig.text_color,
+                            set: (value) => {
+                                config.text_color = value;
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.primary_color || defaultConfig.primary_color,
+                            set: (value) => {
+                                config.primary_color = value;
+                                window.elementSdk.setConfig({ primary_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.secondary_color || defaultConfig.secondary_color,
+                            set: (value) => {
+                                config.secondary_color = value;
+                                window.elementSdk.setConfig({ secondary_color: value });
+                            }
+                        }
+                    ],
+                    borderables: [],
+                    fontEditable: {
+                        get: () => config.font_family || defaultConfig.font_family,
+                        set: (value) => {
+                            config.font_family = value;
+                            window.elementSdk.setConfig({ font_family: value });
+                        }
+                    },
+                    fontSizeable: {
+                        get: () => config.font_size || defaultConfig.font_size,
+                        set: (value) => {
+                            config.font_size = value;
+                            window.elementSdk.setConfig({ font_size: value });
+                        }
+                    }
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ["school_name", config.school_name || defaultConfig.school_name],
+                    ["year_label", config.year_label || defaultConfig.year_label],
+                    ["teacher_name", config.teacher_name || defaultConfig.teacher_name],
+                    ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+                    ["login_button_text", config.login_button_text || defaultConfig.login_button_text]
+                ])
+            });
+        }
+
+        applyConfig(defaultConfig);
+
+        function applyConfig(config) {
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseFontStack = 'system-ui, -apple-system, sans-serif';
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const bgColor = config.background_color || defaultConfig.background_color;
+            const cardBg = config.card_background || defaultConfig.card_background;
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+            const textColor = config.text_color || defaultConfig.text_color;
+
+            // Apply colors
+            document.body.style.backgroundColor = bgColor;
+            document.body.style.color = textColor;
+            document.body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+
+            // Login screen
+            document.getElementById('loginScreen').style.backgroundColor = bgColor;
+            document.getElementById('schoolNameDisplay').style.fontSize = `${baseSize * 2.2}px`;
+            document.getElementById('welcomeMessageDisplay').style.fontSize = `${baseSize * 1.1}px`;
+            document.getElementById('welcomeMessageDisplay').style.color = textColor;
+            
+            const loginForm = document.querySelector('#loginScreen > div > div');
+            if (loginForm) {
+                loginForm.style.backgroundColor = cardBg;
+            }
+            
+            const loginButton = document.getElementById('loginButton');
+            loginButton.style.backgroundColor = primaryColor;
+            loginButton.style.color = '#ffffff';
+            loginButton.textContent = config.login_button_text || defaultConfig.login_button_text;
+
+            // Header
+            const header = document.querySelector('header');
+            if (header) {
+                header.style.backgroundColor = cardBg;
+                document.getElementById('headerSchoolName').style.color = textColor;
+                document.getElementById('headerYear').style.color = textColor;
+                
+                const logoutButton = document.querySelector('header button');
+                if (logoutButton) {
+                    logoutButton.style.backgroundColor = primaryColor;
+                    logoutButton.style.color = '#ffffff';
+                }
+            }
+
+            // Update text content
+            document.getElementById('schoolNameDisplay').innerHTML = `Laporan Hasil Belajar Siswa<br>${config.school_name || defaultConfig.school_name}`;
+            document.getElementById('welcomeMessageDisplay').textContent = config.welcome_message || defaultConfig.welcome_message;
+            if (document.getElementById('headerSchoolName')) {
+                document.getElementById('headerSchoolName').textContent = config.school_name || defaultConfig.school_name;
+                document.getElementById('headerYear').textContent = `Tahun Pelajaran ${config.year_label || defaultConfig.year_label}`;
+                document.getElementById('teacherNameDisplay').textContent = config.teacher_name || defaultConfig.teacher_name;
+            }
+
+            // Footer
+            const footer = document.querySelector('footer');
+            if (footer) {
+                footer.style.borderTopColor = primaryColor;
+                footer.style.color = textColor;
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const nisn = document.getElementById('nisnInput').value.trim();
+            const errorMessage = document.getElementById('errorMessage');
+            const loadingMessage = document.getElementById('loadingMessage');
+            
+            // Show loading
+            loadingMessage.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+            
+            setTimeout(() => {
+                if (!nisn) {
+                    errorMessage.textContent = 'NISN tidak boleh kosong';
+                    errorMessage.style.backgroundColor = '#fee2e2';
+                    errorMessage.style.color = '#991b1b';
+                    errorMessage.classList.remove('hidden');
+                    loadingMessage.classList.add('hidden');
+                    return;
+                }
+
+                const student = demoStudentData.find(s => s.nisn === nisn);
+                
+                if (student) {
+                    currentStudentData = student;
+                    displayDashboard(student);
+                    errorMessage.classList.add('hidden');
+                    loadingMessage.classList.add('hidden');
+                } else {
+                    errorMessage.innerHTML = `❌ NISN "${nisn}" tidak ditemukan.<br><br>💡 Silakan periksa kembali NISN Anda`;
+                    errorMessage.style.backgroundColor = '#fee2e2';
+                    errorMessage.style.color = '#991b1b';
+                    errorMessage.classList.remove('hidden');
+                    loadingMessage.classList.add('hidden');
+                }
+            }, 500);
+        }
+
+        function getScoreGrade(score) {
+            if (score >= 90) return 'A';
+            if (score >= 80) return 'B';
+            if (score >= 70) return 'C';
+            if (score >= 60) return 'D';
+            return 'E';
+        }
+
+        function drawPieChart(sick, permit, absent) {
+            const canvas = document.getElementById('attendancePieChart');
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 120;
+
+            const total = sick + permit + absent;
+            if (total === 0) {
+                // Draw empty state
+                ctx.fillStyle = '#e5e7eb';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                ctx.fillStyle = '#6b7280';
+                ctx.font = 'bold 18px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText('Tidak ada', centerX, centerY - 10);
+                ctx.fillText('ketidakhadiran', centerX, centerY + 15);
+                return;
+            }
+
+            const sickAngle = (sick / total) * 2 * Math.PI;
+            const permitAngle = (permit / total) * 2 * Math.PI;
+            const absentAngle = (absent / total) * 2 * Math.PI;
+
+            let currentAngle = -Math.PI / 2;
+
+            // Draw Sakit (Yellow)
+            if (sick > 0) {
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + sickAngle);
+                ctx.closePath();
+                ctx.fill();
+                currentAngle += sickAngle;
+            }
+
+            // Draw Izin (Blue)
+            if (permit > 0) {
+                ctx.fillStyle = '#60a5fa';
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + permitAngle);
+                ctx.closePath();
+                ctx.fill();
+                currentAngle += permitAngle;
+            }
+
+            // Draw Tanpa Keterangan (Red)
+            if (absent > 0) {
+                ctx.fillStyle = '#f87171';
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + absentAngle);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Draw center circle
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 50, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Draw total in center
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 32px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(total, centerX, centerY + 10);
+        }
+
+        function displayDashboard(student) {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboardScreen').classList.remove('hidden');
+
+            // Store current student data globally
+            currentStudentData = student;
+
+            // Student profile with photo
+            document.getElementById('studentName').textContent = student.nama || 'Nama Siswa';
+            document.getElementById('studentNISN').textContent = student.nisn || '-';
+            document.getElementById('studentClass').textContent = student.kelas || '-';
+
+            // Handle photo
+            const photoImg = document.getElementById('studentPhoto');
+            const photoFallback = document.getElementById('studentPhotoFallback');
+            if (student.foto_url) {
+                photoImg.src = student.foto_url;
+                photoImg.style.display = 'block';
+                photoFallback.style.display = 'none';
+            } else {
+                photoImg.style.display = 'none';
+                photoFallback.style.display = 'flex';
+            }
+
+            // Summary statistics - Format rata-rata with comma
+            document.getElementById('totalScore').textContent = student.jumlah_nilai || 0;
+            const avgScore = student.rata_rata || 0;
+            const avgFormatted = avgScore.toString().replace('.', ',');
+            document.getElementById('averageScore').textContent = avgFormatted;
+
+            // Create Chart with horizontal bars
+            const chartContainer = document.getElementById('chartContainer');
+            chartContainer.innerHTML = '';
+
+            subjects.forEach(subject => {
+                const score = student[subject.id] || 0;
+                const barWidthPercent = score;
+                const grade = getScoreGrade(score);
+
+                // Create horizontal bar row
+                const barRow = document.createElement('div');
+                barRow.className = 'flex items-center gap-3 subject-bar';
+                barRow.innerHTML = `
+                    <div class="flex items-center gap-2 w-48 flex-shrink-0">
+                        <span class="text-2xl">${subject.icon}</span>
+                        <span class="text-sm font-bold leading-tight" style="color: ${subject.color};">${subject.shortName}</span>
+                    </div>
+                    <div class="flex-grow bg-white rounded-full shadow-inner relative" style="height: 32px;">
+                        <div class="absolute inset-0 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full shadow-lg transition-all duration-1000" style="width: ${barWidthPercent}%; background: linear-gradient(to right, ${subject.color}, ${subject.color}dd);"></div>
+                        </div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="text-sm font-black" style="color: ${score > 50 ? '#ffffff' : subject.color}; text-shadow: ${score > 50 ? '0 1px 2px rgba(0,0,0,0.3)' : 'none'};">${score}</span>
+                        </div>
+                    </div>
+                    <div class="w-12 text-center flex-shrink-0">
+                        <div class="inline-block px-2 py-1 rounded text-white font-black text-xs shadow" style="background-color: ${subject.color};">
+                            ${grade}
+                        </div>
+                    </div>
+                `;
+                chartContainer.appendChild(barRow);
+            });
+
+            // Subject Descriptions - PORTRAIT COMPACT
+            const descriptionsContainer = document.getElementById('subjectDescriptions');
+            descriptionsContainer.innerHTML = '';
+            
+            subjects.forEach(subject => {
+                const score = student[subject.id] || 0;
+                const grade = getScoreGrade(score);
+                
+                const descCard = document.createElement('div');
+                descCard.className = 'bg-white rounded-xl shadow-md p-3 border-l-4';
+                descCard.style.borderColor = subject.color;
+                descCard.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <span class="text-2xl flex-shrink-0">${subject.icon}</span>
+                        <div class="flex-grow min-w-0">
+                            <h5 class="font-black text-sm mb-1 truncate" style="color: ${subject.color};">${subject.name}</h5>
+                            <p class="text-xs text-gray-600 italic">${subject.description}</p>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <div class="text-2xl font-black mb-1" style="color: ${subject.color};">${score}</div>
+                            <div class="inline-block px-2 py-1 rounded text-white font-black text-xs shadow" style="background-color: ${subject.color};">
+                                ${grade}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                descriptionsContainer.appendChild(descCard);
+            });
+
+            // Attendance with Pie Chart
+            document.getElementById('attendanceSick').textContent = student.kehadiran_sakit || 0;
+            document.getElementById('attendancePermit').textContent = student.kehadiran_izin || 0;
+            document.getElementById('attendanceAbsent').textContent = student.kehadiran_tanpa_keterangan || 0;
+            
+            // Draw pie chart
+            drawPieChart(student.kehadiran_sakit || 0, student.kehadiran_izin || 0, student.kehadiran_tanpa_keterangan || 0);
+
+            // Extracurricular with images and description
+            const extraContainer = document.getElementById('extracurricularContent');
+            if (student.ekstrakurikuler) {
+                const activityKey = student.ekstrakurikuler.trim().toLowerCase();
+                const extraData = extracurricularImages[activityKey];
+                
+                if (extraData) {
+                    extraContainer.innerHTML = `
+                        <div class="bg-white rounded-2xl shadow-lg overflow-hidden border-4 border-orange-300">
+                            <img src="${extraData.imageUrl}" alt="${extraData.name}" class="w-full h-56 object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="hidden w-full h-56 bg-gradient-to-br from-orange-200 to-amber-300 items-center justify-center text-6xl">🎭</div>
+                            <div class="p-5 bg-gradient-to-br from-orange-50 to-amber-50">
+                                <h4 class="text-2xl font-black text-orange-700 text-center mb-3">${extraData.name}</h4>
+                                ${student.deskripsi_ekstrakurikuler ? `
+                                    <p class="text-base text-gray-700 italic leading-relaxed text-center">"${student.deskripsi_ekstrakurikuler}"</p>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    extraContainer.innerHTML = `
+                        <div class="bg-white rounded-xl shadow-md p-4">
+                            <p class="text-base font-semibold mb-2">${student.ekstrakurikuler}</p>
+                            ${student.deskripsi_ekstrakurikuler ? `
+                                <p class="text-sm text-gray-700 italic">"${student.deskripsi_ekstrakurikuler}"</p>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+            } else {
+                extraContainer.innerHTML = '<p class="text-base">Belum ada data</p>';
+            }
+
+            // Co-curricular - Updated for single activity display with image
+            const coContainer = document.getElementById('cocurricularContent');
+            if (student.kokurikuler) {
+                coContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden border-4 border-cyan-300">
+                        <img src="https://iili.io/fAYRftf.jpg" alt="7 Kebiasaan Anak Indonesia Hebat" class="w-full h-56 object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="hidden w-full h-56 bg-gradient-to-br from-cyan-200 to-sky-300 items-center justify-center text-6xl">⭐</div>
+                        <div class="p-5 bg-gradient-to-br from-cyan-50 to-sky-50">
+                            <h4 class="text-2xl font-black text-cyan-700 text-center mb-3">${student.kokurikuler}</h4>
+                            ${student.deskripsi_kokurikuler ? `
+                                <p class="text-base text-gray-700 italic leading-relaxed text-center">"${student.deskripsi_kokurikuler}"</p>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            } else {
+                coContainer.innerHTML = '<p class="text-base">Belum ada data</p>';
+            }
+
+            // Teacher notes
+            document.getElementById('teacherNotes').textContent = 
+                student.catatan_wali_kelas || 'Belum ada catatan';
+        }
+
+        function handleLogout() {
+            currentStudentData = null;
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('dashboardScreen').classList.add('hidden');
+            document.getElementById('nisnInput').value = '';
+            document.getElementById('errorMessage').classList.add('hidden');
+            document.getElementById('loadingMessage').classList.add('hidden');
+        }
+
+        function createConfetti() {
+            const container = document.getElementById('confettiContainer');
+            container.innerHTML = '';
+            
+            const confettiCount = 150;
+            const colors = ['#FFD700', '#FFA500', '#FFED4E', '#FFC300', '#FFB84D'];
+            const shapes = ['⭐', '✨', '🌟', '💫'];
+            
+            for (let i = 0; i < confettiCount; i++) {
+                const confetti = document.createElement('div');
+                const isShape = Math.random() > 0.3;
+                
+                if (isShape) {
+                    confetti.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+                    confetti.style.fontSize = `${Math.random() * 20 + 20}px`;
+                } else {
+                    confetti.style.width = `${Math.random() * 10 + 5}px`;
+                    confetti.style.height = `${Math.random() * 10 + 5}px`;
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                }
+                
+                confetti.style.position = 'absolute';
+                confetti.style.left = `${Math.random() * 100}%`;
+                confetti.style.top = `-20px`;
+                confetti.style.opacity = Math.random() * 0.7 + 0.3;
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                confetti.style.pointerEvents = 'none';
+                
+                const duration = Math.random() * 3 + 2;
+                const delay = Math.random() * 0.5;
+                const drift = (Math.random() - 0.5) * 200;
+                
+                confetti.animate([
+                    { 
+                        transform: `translateY(0) translateX(0) rotate(0deg)`,
+                        opacity: confetti.style.opacity
+                    },
+                    { 
+                        transform: `translateY(100vh) translateX(${drift}px) rotate(${Math.random() * 720}deg)`,
+                        opacity: 0
+                    }
+                ], {
+                    duration: duration * 1000,
+                    delay: delay * 1000,
+                    easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+                });
+                
+                container.appendChild(confetti);
+            }
+        }
+
+        function showRankCelebration() {
+            if (!currentStudentData) return;
+            
+            const overlay = document.getElementById('rankCelebration');
+            const rankSpan = document.getElementById('celebrationRank');
+            const titleElement = document.getElementById('celebrationTitle');
+            const rankTextElement = document.getElementById('celebrationRankText');
+            const motivationText = document.getElementById('celebrationMotivation');
+            
+            const rank = currentStudentData.peringkat || 0;
+            rankSpan.textContent = rank;
+            
+            // Update title and message based on rank
+            if (rank >= 1 && rank <= 10) {
+                titleElement.textContent = 'SELAMAT KAMU PERINGKAT';
+                rankTextElement.textContent = '';
+                
+                if (rank === 1) {
+                    motivationText.textContent = '🏆 Juara 1! Pertahankan Prestasimu! 🏆';
+                } else if (rank === 2) {
+                    motivationText.textContent = '🥈 Juara 2! Sedikit Lagi Juara 1! 🥈';
+                } else if (rank === 3) {
+                    motivationText.textContent = '🥉 Juara 3! Terus Semangat! 🥉';
+                } else if (rank <= 5) {
+                    motivationText.textContent = '💪 Masuk 5 Besar! Tingkatkan Terus! 💪';
+                } else if (rank <= 10) {
+                    motivationText.textContent = '🌟 Masuk 10 Besar! Kerja Keras Ya! 🌟';
+                }
+            } else {
+                titleElement.textContent = 'SEMANGAT KAMU PERINGKAT';
+                rankTextElement.textContent = '';
+                
+                if (rank <= 15) {
+                    motivationText.textContent = '💪 Terus Berjuang! Kamu Pasti Bisa! 💪';
+                } else if (rank <= 20) {
+                    motivationText.textContent = '🚀 Jangan Menyerah! Tingkatkan Belajarmu! 🚀';
+                } else {
+                    motivationText.textContent = '✨ Tetap Semangat! Belajar Lebih Giat Ya! ✨';
+                }
+            }
+            
+            overlay.style.display = 'flex';
+            createConfetti();
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                document.getElementById('confettiContainer').innerHTML = '';
+            }, 5000);
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ae643d303008a13',t:'MTc2NTgwNTEwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
